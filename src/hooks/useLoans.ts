@@ -30,7 +30,7 @@ export function useLoans() {
   }
 
   return {
-    loans: state.loans.filter((l) => !l.closedAt || l.status === 'active'),
+    loans: state.loans.filter((l) => !l.closedAt),
     allLoans: state.loans,
     loanPayments: state.loanPayments,
     loanContacts: state.loanContacts.filter((c) => !c.deletedAt),

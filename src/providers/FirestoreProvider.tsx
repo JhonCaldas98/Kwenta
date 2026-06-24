@@ -21,7 +21,6 @@ interface KwentaState {
 
 type Action =
   | { type: 'SET'; entity: BackupEntity; data: unknown[] }
-  | { type: 'LOADED'; entity: BackupEntity }
 
 const initialState: KwentaState = {
   accounts: [], categories: [], transactions: [], recurringPayments: [],
