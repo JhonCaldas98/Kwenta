@@ -18,3 +18,5 @@ export const DEFAULT_INCOME_CATEGORIES = [
   { name: 'Regalo', icon: 'gift', color: '#F59E0B' },
   { name: 'Otros ingresos', icon: 'cash', color: '#64748B' },
 ]
+
+export const CATEGORIES = [...DEFAULT_EXPENSE_CATEGORIES, ...DEFAULT_INCOME_CATEGORIES]
