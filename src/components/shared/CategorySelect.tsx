@@ -28,8 +28,13 @@ export function CategorySelect({
     type === 'all' ? categories : categories.filter((c) => c.type === type)
 
   return (
-    <Select value={value} onValueChange={(v) => { if (v !== null) onChange(v) }}>
-      <SelectTrigger className={className}>
+    <>
+      {/* base-ui Select.Root.onValueChange types v as string | null | undefined */}
+      <Select
+        value={value}
+        onValueChange={(v) => { if (v != null) onChange(v as string) }}
+      >
+        <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -45,6 +50,7 @@ export function CategorySelect({
           </SelectItem>
         ))}
       </SelectContent>
-    </Select>
+      </Select>
+    </>
   )
 }

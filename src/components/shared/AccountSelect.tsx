@@ -25,8 +25,13 @@ export function AccountSelect({
   const { accounts } = useAccounts()
 
   return (
-    <Select value={value} onValueChange={(v) => { if (v !== null) onChange(v) }}>
-      <SelectTrigger className={className}>
+    <>
+      {/* base-ui Select.Root.onValueChange types v as string | null | undefined */}
+      <Select
+        value={value}
+        onValueChange={(v) => { if (v != null) onChange(v as string) }}
+      >
+        <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -47,6 +52,7 @@ export function AccountSelect({
             </SelectItem>
           ))}
       </SelectContent>
-    </Select>
+      </Select>
+    </>
   )
 }
