@@ -2,14 +2,14 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useAuth } from '@/hooks/useAuth'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '@/lib/firebase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 
 export default function LoginPage() {
-  const { signIn } = useAuth()
   const router = useRouter()
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
@@ -21,7 +21,19 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      await signIn(email, password)
+      // 1. Autenticar con Firebase client SDK para obtener el idToken
+      const cred = await signInWithEmailAndPassword(auth, email, password)
+      const idToken = await cred.user.getIdToken()
+
+      // 2. Enviar el idToken al middleware vía /api/login con Authorization header.
+      //    El middleware (authMiddleware de next-firebase-auth-edge) intercepta esta
+      //    ruta, verifica el token y establece la cookie HttpOnly de sesión.
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` },
+      })
+
+      if (!res.ok) throw new Error('Error estableciendo sesión')
       router.push('/dashboard')
     } catch {
       setError('Correo o contraseña incorrectos')
