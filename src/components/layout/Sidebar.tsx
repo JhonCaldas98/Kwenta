@@ -2,19 +2,19 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, ArrowLeftRight, Wallet, Target,
-  RepeatIcon, BarChart2, Settings, HandCoins, ListChecks,
+  LayoutDashboard, ArrowLeftRight, Wallet, Target, Flag,
+  BarChart2, Settings, HandCoins, ListChecks,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
-  { href: '/dashboard',    label: 'Inicio',        icon: LayoutDashboard },
-  { href: '/transactions', label: 'Movimientos',    icon: ArrowLeftRight },
+  { href: '/dashboard',    label: 'Dashboard',      icon: LayoutDashboard },
+  { href: '/transactions', label: 'Transacciones',  icon: ArrowLeftRight },
   { href: '/accounts',     label: 'Cuentas',        icon: Wallet },
   { href: '/budgets',      label: 'Presupuestos',   icon: Target },
   { href: '/loans',        label: 'Préstamos',      icon: HandCoins },
-  { href: '/goals',        label: 'Metas',          icon: Target },
-  { href: '/recurring',    label: 'Pendientes',     icon: ListChecks },
+  { href: '/goals',        label: 'Metas',          icon: Flag },
+  { href: '/recurring',    label: 'Recurrentes',    icon: ListChecks },
   { href: '/reports',      label: 'Reportes',       icon: BarChart2 },
   { href: '/settings',     label: 'Configuración',  icon: Settings },
 ]

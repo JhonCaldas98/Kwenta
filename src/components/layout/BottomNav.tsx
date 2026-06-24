@@ -9,7 +9,7 @@ const TABS = [
   { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
   { href: '/accounts',     label: 'Cuentas',     icon: Wallet },
   { href: '/reports',      label: 'Reportes',    icon: BarChart2 },
-  { href: '/settings',     label: 'Más',         icon: MoreHorizontal },
+  { href: '/settings',     label: 'Ajustes',     icon: MoreHorizontal },
 ]
 
 export function BottomNav() {
