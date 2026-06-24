@@ -1,0 +1,43 @@
+import { doc, getDoc, setDoc, onSnapshot, type Unsubscribe } from 'firebase/firestore'
+import { db } from './firebase'
+
+export const backupEntities = [
+  'accounts', 'categories', 'transactions', 'recurringPayments',
+  'savingGoals', 'goalContributions', 'loanContacts', 'loans', 'loanPayments',
+]
+
+export type BackupEntity = typeof backupEntities[number]
+
+export function backupPath(uid: string, entity: BackupEntity) {
+  return `users/${uid}/backup/${entity}`
+}
+
+// Lee el documento backup de una entidad y parsea el JSON array
+export async function fsGet<T>(uid: string, entity: BackupEntity): Promise<T[]> {
+  const ref = doc(db, 'users', uid, 'backup', entity)
+  const snap = await getDoc(ref)
+  if (!snap.exists()) return []
+  const raw = snap.data()?.data
+  if (!raw) return []
+  return JSON.parse(raw) as T[]
+}
+
+// Escribe el array completo como JSON en el documento backup
+export async function fsSet<T>(uid: string, entity: BackupEntity, data: T[]): Promise<void> {
+  const ref = doc(db, 'users', uid, 'backup', entity)
+  await setDoc(ref, { data: JSON.stringify(data) })
+}
+
+// Suscribe a cambios en tiempo real de una entidad backup
+export function fsSubscribe<T>(
+  uid: string,
+  entity: BackupEntity,
+  onChange: (data: T[]) => void,
+): Unsubscribe {
+  const ref = doc(db, 'users', uid, 'backup', entity)
+  return onSnapshot(ref, (snap) => {
+    if (!snap.exists()) { onChange([]); return }
+    const raw = snap.data()?.data
+    onChange(raw ? (JSON.parse(raw) as T[]) : [])
+  })
+}
