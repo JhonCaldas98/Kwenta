@@ -4,7 +4,7 @@ import { db } from './firebase'
 export const backupEntities = [
   'accounts', 'categories', 'transactions', 'recurringPayments',
   'savingGoals', 'goalContributions', 'loanContacts', 'loans', 'loanPayments',
-]
+] as const
 
 export type BackupEntity = typeof backupEntities[number]
 
