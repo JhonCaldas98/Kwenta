@@ -26,7 +26,7 @@ export default function SettingsPage() {
   const { signOut }      = useAuth()
   const { allTransactions } = useTransactions()
   const { accounts }     = useAccounts()
-  const { categories, addCategory, removeCategory } = useCategories()
+  const { categories, addCategory, updateCategory, removeCategory } = useCategories()
   const { uid }          = useKwentaData()
   const router           = useRouter()
 
@@ -41,6 +41,29 @@ export default function SettingsPage() {
 
   // Delete confirmation
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+
+  // Inline edit state
+  const [editingId,    setEditingId]    = useState<string | null>(null)
+  const [editName,     setEditName]     = useState('')
+  const [editColor,    setEditColor]    = useState('#6366F1')
+
+  function handleStartEdit(cat: Category) {
+    setEditingId(cat.id)
+    setEditName(cat.name)
+    setEditColor(cat.color ?? '#6366F1')
+    setPendingDelete(null)
+  }
+
+  async function handleSaveEdit(cat: Category) {
+    try {
+      await updateCategory({ ...cat, name: editName.trim(), color: editColor })
+      toast.success('Categoría actualizada')
+    } catch {
+      toast.error('Error al guardar')
+    } finally {
+      setEditingId(null)
+    }
+  }
 
   async function handleAddCategory(e: React.FormEvent) {
     e.preventDefault()
@@ -243,6 +266,14 @@ export default function SettingsPage() {
                         onDeleteRequest={setPendingDelete}
                         onDeleteConfirm={handleDeleteCategory}
                         onDeleteCancel={() => setPendingDelete(null)}
+                        editingId={editingId}
+                        editName={editName}
+                        editColor={editColor}
+                        onEditStart={handleStartEdit}
+                        onEditSave={handleSaveEdit}
+                        onEditCancel={() => setEditingId(null)}
+                        onEditNameChange={setEditName}
+                        onEditColorChange={setEditColor}
                       />
                     ))}
                   </div>
@@ -263,6 +294,14 @@ export default function SettingsPage() {
                         onDeleteRequest={setPendingDelete}
                         onDeleteConfirm={handleDeleteCategory}
                         onDeleteCancel={() => setPendingDelete(null)}
+                        editingId={editingId}
+                        editName={editName}
+                        editColor={editColor}
+                        onEditStart={handleStartEdit}
+                        onEditSave={handleSaveEdit}
+                        onEditCancel={() => setEditingId(null)}
+                        onEditNameChange={setEditName}
+                        onEditColorChange={setEditColor}
                       />
                     ))}
                   </div>
@@ -292,7 +331,21 @@ interface CategoryRowProps {
   onDeleteRequest: (id: string) => void
   onDeleteConfirm: (id: string) => void
   onDeleteCancel:  () => void
+  // inline edit
+  editingId:        string | null
+  editName:         string
+  editColor:        string
+  onEditStart:      (cat: Category) => void
+  onEditSave:       (cat: Category) => void
+  onEditCancel:     () => void
+  onEditNameChange: (v: string) => void
+  onEditColorChange:(v: string) => void
 }
+
+const ROW_COLORS = [
+  '#6366F1', '#10B981', '#F59E0B', '#EF4444',
+  '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6',
+]
 
 function CategoryRow({
   cat,
@@ -300,8 +353,62 @@ function CategoryRow({
   onDeleteRequest,
   onDeleteConfirm,
   onDeleteCancel,
+  editingId,
+  editName,
+  editColor,
+  onEditStart,
+  onEditSave,
+  onEditCancel,
+  onEditNameChange,
+  onEditColorChange,
 }: CategoryRowProps) {
   const isConfirming = pendingDelete === cat.id
+  const isEditing    = editingId === cat.id
+
+  if (isEditing) {
+    return (
+      <div className="flex flex-col gap-2 py-2 border-b border-border">
+        <Input
+          value={editName}
+          onChange={(e) => onEditNameChange(e.target.value)}
+          placeholder="Nombre"
+          className="h-7 text-sm"
+        />
+        <div className="flex gap-1.5 flex-wrap">
+          {ROW_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`Color ${c}`}
+              onClick={() => onEditColorChange(c)}
+              className="w-6 h-6 rounded-full border-2 transition-all"
+              style={{
+                backgroundColor: c,
+                borderColor: editColor === c ? 'white' : 'transparent',
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            className="h-7 text-xs px-3"
+            onClick={() => onEditSave(cat)}
+          >
+            Guardar
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs px-3"
+            onClick={onEditCancel}
+          >
+            Cancelar
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex items-center justify-between text-sm py-1.5 gap-2">
@@ -330,12 +437,20 @@ function CategoryRow({
           </button>
         </div>
       ) : (
-        <button
-          onClick={() => onDeleteRequest(cat.id)}
-          className="text-xs text-muted-foreground hover:text-destructive shrink-0 transition-colors"
-        >
-          Eliminar
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => onEditStart(cat)}
+            className="text-xs text-muted-foreground hover:text-foreground shrink-0 transition-colors"
+          >
+            Editar
+          </button>
+          <button
+            onClick={() => onDeleteRequest(cat.id)}
+            className="text-xs text-muted-foreground hover:text-destructive shrink-0 transition-colors"
+          >
+            Eliminar
+          </button>
+        </div>
       )}
     </div>
   )

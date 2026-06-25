@@ -16,10 +16,9 @@ export function exportTransactionsCSV(
     .map((t) => ({
       Fecha:     format(new Date(t.date), 'dd/MM/yyyy'),
       Tipo:      t.type === 'expense' ? 'Gasto' : t.type === 'income' ? 'Ingreso' : 'Transferencia',
-      Monto:     t.amount,
-      Moneda:    t.currency,
-      Cuenta:    accountMap[t.accountId] ?? '',
       Categoría: t.categoryId ? (categoryMap[t.categoryId] ?? '') : '',
+      Cuenta:    accountMap[t.accountId] ?? '',
+      Monto:     t.amount,
       Nota:      t.note ?? '',
     }))
 
