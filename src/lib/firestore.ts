@@ -19,7 +19,11 @@ export async function fsGet<T>(uid: string, entity: BackupEntity): Promise<T[]> 
   if (!snap.exists()) return []
   const raw = snap.data()?.data
   if (!raw) return []
-  return JSON.parse(raw) as T[]
+  try {
+    return JSON.parse(raw) as T[]
+  } catch {
+    return []
+  }
 }
 
 // Escribe el array completo como JSON en el documento backup
@@ -38,6 +42,11 @@ export function fsSubscribe<T>(
   return onSnapshot(ref, (snap) => {
     if (!snap.exists()) { onChange([]); return }
     const raw = snap.data()?.data
-    onChange(raw ? (JSON.parse(raw) as T[]) : [])
+    if (!raw) { onChange([]); return }
+    try {
+      onChange(JSON.parse(raw) as T[])
+    } catch {
+      onChange([])
+    }
   })
 }

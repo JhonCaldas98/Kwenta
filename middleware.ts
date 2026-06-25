@@ -17,7 +17,11 @@ export async function middleware(request: NextRequest) {
       sameSite: 'lax' as const,
       maxAge: 60 * 60 * 24 * 7, // 7 días
     },
-    cookieSignatureKeys: [process.env.COOKIE_SECRET ?? 'kwenta-dev-secret'],
+    cookieSignatureKeys: [(() => {
+      const cookieSecret = process.env.COOKIE_SECRET
+      if (!cookieSecret) throw new Error('COOKIE_SECRET env var is required')
+      return cookieSecret
+    })()],
     serviceAccount: undefined,
     handleValidToken: async (tokens, _headers) => {
       const { pathname } = request.nextUrl
@@ -29,7 +33,10 @@ export async function middleware(request: NextRequest) {
 
       // Rutas protegidas: verificar tier Premium
       const tier = await getUserTier(tokens.decodedToken.uid, tokens.token)
-      if (tier !== 'premium') {
+      // Solo redirigir si el tier es explícitamente 'free' o 'gold'.
+      // Si getUserTier retorna null (error de Firestore/red), dejar pasar
+      // para no bloquear usuarios premium durante una interrupción.
+      if (tier === 'free' || tier === 'gold') {
         return NextResponse.redirect(new URL('/upgrade', request.url))
       }
 
