@@ -8,6 +8,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { useRouter } from 'next/navigation'
 
@@ -15,7 +16,7 @@ export default function LoanDetailPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params)
   const { allLoans, loanPayments, loanContacts, updateLoan } = useLoans()
   const router = useRouter()
-  const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
 
   const loan     = allLoans.find((l) => l.id === id)
   const contact  = loanContacts.find((c) => loan != null && c.id === loan.contactId)
@@ -59,18 +60,15 @@ export default function LoanDetailPage({ params }: { params: Promise<{ id: strin
 
       {loan.status === 'active' && (
         <>
-          {showPaymentForm ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Registrar pago</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <PaymentForm loanId={id} onSuccess={() => setShowPaymentForm(false)} />
-              </CardContent>
-            </Card>
-          ) : (
-            <Button onClick={() => setShowPaymentForm(true)}>+ Registrar pago</Button>
-          )}
+          <Button onClick={() => setPaymentDialogOpen(true)}>+ Registrar pago</Button>
+          <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Registrar pago</DialogTitle>
+              </DialogHeader>
+              <PaymentForm loanId={id} onSuccess={() => setPaymentDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
         </>
       )}
 

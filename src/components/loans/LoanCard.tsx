@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/format'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -24,10 +25,14 @@ export function LoanCard({ loan, contact, payments }: Props) {
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">{contact?.name ?? 'Contacto eliminado'}</p>
-              <p className="text-xs text-muted-foreground capitalize">
-                {loan.type === 'lent' ? 'Presté' : 'Me prestaron'} ·{' '}
-                {format(new Date(loan.startDate), 'd MMM yyyy', { locale: es })}
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <Badge variant="outline">
+                  {loan.type === 'lent' ? 'Presté' : 'Me prestaron'}
+                </Badge>
+                <p className="text-xs text-muted-foreground">
+                  {format(new Date(loan.startDate), 'd MMM yyyy', { locale: es })}
+                </p>
+              </div>
             </div>
             <div className="text-right">
               <p className="font-semibold">{formatCurrency(remaining, loan.currency)}</p>
