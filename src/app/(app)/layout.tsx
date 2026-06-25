@@ -5,6 +5,8 @@ import { getTokens } from 'next-firebase-auth-edge/next/tokens'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
+export const dynamic: 'force-dynamic' = 'force-dynamic'
+
 async function getCurrentUid(): Promise<string> {
   const cookieStore = await cookies()
   try {

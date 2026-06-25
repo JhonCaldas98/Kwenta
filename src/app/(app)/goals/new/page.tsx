@@ -1,3 +1,4 @@
+'use client'
 import { GoalForm } from '@/components/goals/GoalForm'
 
 export default function NewGoalPage() {
