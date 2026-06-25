@@ -1,5 +1,5 @@
 'use client'
-import { use } from 'react'
+import { use, useState } from 'react'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useTransactions } from '@/hooks/useTransactions'
 import { useCategories } from '@/hooks/useCategories'
@@ -9,6 +9,12 @@ import { formatCurrency } from '@/lib/format'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 
 export default function AccountDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -16,12 +22,13 @@ export default function AccountDetailPage({ params }: { params: Promise<{ id: st
   const { transactions, removeTransaction } = useTransactions()
   const { categories } = useCategories()
   const router = useRouter()
+  const [editOpen, setEditOpen] = useState(false)
 
   const account = accounts.find((a) => a.id === id)
   const accountTxs = transactions
     .filter((t) => t.accountId === id)
     .sort((a, b) => b.date - a.date)
-    .slice(0, 50)
+    .slice(0, 10)
 
   if (!account) return <div className="p-6 text-muted-foreground">Cuenta no encontrada</div>
 
@@ -35,11 +42,23 @@ export default function AccountDetailPage({ params }: { params: Promise<{ id: st
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{account.name}</h1>
-        <Button variant="destructive" size="sm" onClick={handleDelete}>Eliminar</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>Editar</Button>
+          <Button variant="destructive" size="sm" onClick={handleDelete}>Eliminar</Button>
+        </div>
       </div>
       <p className="text-3xl font-bold">{formatCurrency(account.balance, account.currency)}</p>
 
-      <AccountForm initialValues={account} />
+      <Sheet open={editOpen} onOpenChange={(open) => setEditOpen(open)}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Editar cuenta</SheetTitle>
+          </SheetHeader>
+          <div className="p-4">
+            <AccountForm initialValues={account} onSuccess={() => setEditOpen(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Separator />
 
