@@ -12,8 +12,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { SavingGoal } from '@/types'
 
-const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#8B5CF6']
-
 interface Props {
   onSuccess?: () => void
 }
@@ -27,7 +25,6 @@ export function GoalForm({ onSuccess }: Props) {
   const [targetAmount, setTarget]   = useState('')
   const [deadline, setDeadline]     = useState('')
   const [accountId, setAccountId]   = useState('')
-  const [color, setColor]           = useState(COLORS[0])
   const [error, setError]           = useState('')
   const [loading, setLoading]       = useState(false)
 
@@ -99,24 +96,6 @@ export function GoalForm({ onSuccess }: Props) {
           onChange={setAccountId}
           placeholder="Sin cuenta específica"
         />
-      </div>
-
-      <div className="space-y-2">
-        <Label>Color</Label>
-        <div className="flex gap-2 flex-wrap">
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setColor(c)}
-              className="w-8 h-8 rounded-full border-2 transition-all"
-              style={{
-                backgroundColor: c,
-                borderColor: color === c ? 'white' : 'transparent',
-              }}
-            />
-          ))}
-        </div>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
