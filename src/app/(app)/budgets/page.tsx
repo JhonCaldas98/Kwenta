@@ -132,6 +132,102 @@ function BudgetRow({ cat, spent, pct, currency, onSave }: BudgetRowProps) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+interface SetBudgetRowProps {
+  cat: Category
+  onSave: (value: number) => Promise<void>
+}
+
+function SetBudgetRow({ cat, onSave }: SetBudgetRowProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [inputValue, setInputValue] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function handleSave() {
+    const parsed = parseFloat(inputValue.replace(/[^0-9.]/g, ''))
+    if (isNaN(parsed) || parsed <= 0) {
+      toast.error('Ingresa un monto válido mayor a cero.')
+      return
+    }
+    setSaving(true)
+    try {
+      await onSave(parsed)
+      setIsOpen(false)
+      setInputValue('')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function handleClose() {
+    setIsOpen(false)
+    setInputValue('')
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') handleSave()
+    if (e.key === 'Escape') handleClose()
+  }
+
+  return (
+    <Card size="sm">
+      <CardContent className="py-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: cat.color ?? '#6b7280' }}
+            />
+            {cat.icon ? <span>{cat.icon}</span> : null}
+            {cat.name}
+          </span>
+
+          {isOpen ? (
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={1}
+                placeholder="Monto"
+                className="w-28 h-7 text-right text-sm"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                autoFocus
+              />
+              <Button
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? '...' : 'Guardar'}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2 text-xs"
+                onClick={handleClose}
+              >
+                Cancelar
+              </Button>
+            </div>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-3 text-xs"
+              onClick={() => setIsOpen(true)}
+            >
+              + Establecer presupuesto
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 export default function BudgetsPage() {
   const { categories, loading: loadingCats, updateCategory } = useCategories()
   const { transactions, loading: loadingTx } = useTransactions()
@@ -187,30 +283,6 @@ export default function BudgetsPage() {
     }
   }
 
-  // ── Set-budget for a category that has none ─────────────────────────────────
-  const [settingFor, setSettingFor] = useState<string | null>(null)
-  const [newBudgetValue, setNewBudgetValue] = useState('')
-  const [savingNew, setSavingNew] = useState(false)
-
-  async function handleSetNewBudget(cat: Category) {
-    const parsed = parseFloat(newBudgetValue.replace(/[^0-9.]/g, ''))
-    if (isNaN(parsed) || parsed <= 0) {
-      toast.error('Ingresa un monto válido mayor a cero.')
-      return
-    }
-    setSavingNew(true)
-    try {
-      await updateCategory({ ...cat, budgetMonthly: parsed })
-      toast.success(`Presupuesto de "${cat.name}" configurado.`)
-      setSettingFor(null)
-      setNewBudgetValue('')
-    } catch {
-      toast.error('No se pudo guardar el presupuesto.')
-    } finally {
-      setSavingNew(false)
-    }
-  }
-
   // ── Render ─────────────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -257,72 +329,11 @@ export default function BudgetsPage() {
           </h2>
           <div className="space-y-2">
             {noBudgetCats.map((cat) => (
-              <Card key={cat.id} size="sm">
-                <CardContent className="py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color ?? '#6b7280' }}
-                      />
-                      {cat.icon ? <span>{cat.icon}</span> : null}
-                      {cat.name}
-                    </span>
-
-                    {settingFor === cat.id ? (
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          placeholder="Monto"
-                          className="w-28 h-7 text-right text-sm"
-                          value={newBudgetValue}
-                          onChange={(e) => setNewBudgetValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSetNewBudget(cat)
-                            if (e.key === 'Escape') {
-                              setSettingFor(null)
-                              setNewBudgetValue('')
-                            }
-                          }}
-                          autoFocus
-                        />
-                        <Button
-                          size="sm"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => handleSetNewBudget(cat)}
-                          disabled={savingNew}
-                        >
-                          {savingNew ? '...' : 'Guardar'}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => {
-                            setSettingFor(null)
-                            setNewBudgetValue('')
-                          }}
-                        >
-                          Cancelar
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-3 text-xs"
-                        onClick={() => {
-                          setSettingFor(cat.id)
-                          setNewBudgetValue('')
-                        }}
-                      >
-                        + Establecer presupuesto
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+              <SetBudgetRow
+                key={cat.id}
+                cat={cat}
+                onSave={(value) => handleSaveBudget(cat, value)}
+              />
             ))}
           </div>
         </section>
