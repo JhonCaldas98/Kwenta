@@ -21,6 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { FREQUENCIES } from '@/constants/frequencies'
 import type { RecurringPayment } from '@/types'
 
@@ -31,7 +37,7 @@ export default function RecurringPage() {
   const { accounts } = useAccounts()
   const { uid } = useKwentaData()
 
-  const [showForm, setShowForm] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [accountId, setAccountId] = useState('')
@@ -78,7 +84,7 @@ export default function RecurringPage() {
       setFrequency('monthly')
       setNextDue('')
       setNote('')
-      setShowForm(false)
+      setDialogOpen(false)
     } catch {
       setFormError('Error al guardar. Intenta de nuevo.')
     } finally {
@@ -100,81 +106,79 @@ export default function RecurringPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Pendientes de pago</h1>
-        <Button size="sm" onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Cancelar' : '+ Nuevo'}
+        <Button size="sm" onClick={() => setDialogOpen(true)}>
+          + Nuevo
         </Button>
       </div>
 
-      {/* New recurring form */}
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Nuevo pago recurrente</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAdd} className="space-y-4">
-              <div className="space-y-1">
-                <Label>Monto</Label>
-                <AmountInput value={amount} onChange={setAmount} placeholder="0" />
-              </div>
+      {/* New recurring form dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nuevo pago recurrente</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAdd} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Monto</Label>
+              <AmountInput value={amount} onChange={setAmount} placeholder="0" />
+            </div>
 
-              <div className="space-y-1">
-                <Label>Cuenta</Label>
-                <AccountSelect value={accountId} onChange={setAccountId} />
-              </div>
+            <div className="space-y-1">
+              <Label>Cuenta</Label>
+              <AccountSelect value={accountId} onChange={setAccountId} />
+            </div>
 
-              <div className="space-y-1">
-                <Label>Categoría (opcional)</Label>
-                <CategorySelect
-                  value={categoryId}
-                  onChange={setCategoryId}
-                  placeholder="Sin categoría"
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Categoría (opcional)</Label>
+              <CategorySelect
+                value={categoryId}
+                onChange={setCategoryId}
+                placeholder="Sin categoría"
+              />
+            </div>
 
-              <div className="space-y-1">
-                <Label>Frecuencia</Label>
-                <Select value={frequency} onValueChange={(v) => { if (v != null) setFrequency(v as string) }}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FREQUENCIES.map((f) => (
-                      <SelectItem key={f.value} value={f.value}>
-                        {f.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1">
+              <Label>Frecuencia</Label>
+              <Select value={frequency} onValueChange={(v) => { if (v != null) setFrequency(v as string) }}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FREQUENCIES.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div className="space-y-1">
-                <Label>Próximo vencimiento</Label>
-                <Input
-                  type="date"
-                  value={nextDueDate}
-                  onChange={(e) => setNextDue(e.target.value)}
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Próximo vencimiento</Label>
+              <Input
+                type="date"
+                value={nextDueDate}
+                onChange={(e) => setNextDue(e.target.value)}
+              />
+            </div>
 
-              <div className="space-y-1">
-                <Label>Nota (opcional)</Label>
-                <Input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ej. Netflix, Arriendo..."
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Nota (opcional)</Label>
+              <Input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Ej. Netflix, Arriendo..."
+              />
+            </div>
 
-              {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && <p className="text-sm text-destructive">{formError}</p>}
 
-              <Button type="submit" disabled={saving} className="w-full">
-                {saving ? 'Guardando...' : 'Guardar'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? 'Guardando...' : 'Guardar'}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* List */}
       {loading ? (
