@@ -5,13 +5,6 @@ import { useAccounts } from '@/hooks/useAccounts'
 import { useCategories } from '@/hooks/useCategories'
 import { TransactionRow } from './TransactionRow'
 import type { Transaction } from '@/types'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 interface Props {
   onEdit: (tx: Transaction) => void
@@ -27,14 +20,21 @@ function currentYearMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+const CHIP = (active: boolean, color?: string) =>
+  `px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+    active
+      ? 'text-white border-transparent'
+      : 'text-muted-foreground border-white/[0.06] hover:text-foreground hover:border-white/10'
+  }`
+
 export function TransactionList({ onEdit }: Props) {
   const { transactions, removeTransaction } = useTransactions()
-  const { accounts } = useAccounts()
+  const { accounts }   = useAccounts()
   const { categories } = useCategories()
 
-  const [filterType, setFilterType] = useState<string>('all')
+  const [filterType,    setFilterType]    = useState<string>('all')
   const [filterAccount, setFilterAccount] = useState<string>('all')
-  const [filterMonth, setFilterMonth] = useState<string>(currentYearMonth())
+  const [filterMonth,   setFilterMonth]   = useState<string>(currentYearMonth())
 
   const filtered = useMemo(() => {
     return transactions
@@ -43,14 +43,12 @@ export function TransactionList({ onEdit }: Props) {
       .filter((t) => {
         if (filterMonth === 'all') return true
         const d = new Date(t.date)
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        return ym === filterMonth
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === filterMonth
       })
       .sort((a, b) => b.date - a.date)
       .slice(0, 100)
   }, [transactions, filterType, filterAccount, filterMonth])
 
-  // Build list of available year-months from all transactions
   const availableMonths = useMemo(() => {
     const set = new Set<string>()
     transactions.forEach((t) => {
@@ -60,75 +58,113 @@ export function TransactionList({ onEdit }: Props) {
     return Array.from(set).sort((a, b) => b.localeCompare(a))
   }, [transactions])
 
+  const activeAccounts = accounts.filter((a) => !a.deletedAt)
+
   return (
     <div className="space-y-4">
-      {/* Filter controls */}
-      <div className="flex gap-2 flex-wrap">
-        {/* Type filter */}
-        <Select value={filterType} onValueChange={(v) => { if (v != null) setFilterType(v) }}>
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Tipo" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="expense">Gastos</SelectItem>
-            <SelectItem value="income">Ingresos</SelectItem>
-            <SelectItem value="transfer">Transferencias</SelectItem>
-          </SelectContent>
-        </Select>
-
-        {/* Account filter */}
-        <Select value={filterAccount} onValueChange={(v) => { if (v != null) setFilterAccount(v) }}>
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="Cuenta" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas las cuentas</SelectItem>
-            {accounts
-              .filter((a) => !a.deletedAt)
-              .map((a) => (
-                <SelectItem key={a.id} value={a.id}>
-                  {a.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-
-        {/* Month filter */}
-        <Select value={filterMonth} onValueChange={(v) => { if (v != null) setFilterMonth(v) }}>
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="Mes" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos los meses</SelectItem>
-            {availableMonths.map((ym) => {
-              const [year, month] = ym.split('-')
-              return (
-                <SelectItem key={ym} value={ym}>
-                  {MONTHS[parseInt(month, 10) - 1]} {year}
-                </SelectItem>
-              )
-            })}
-          </SelectContent>
-        </Select>
+      {/* Filtros tipo */}
+      <div className="flex gap-1.5 flex-wrap">
+        {[
+          { value: 'all',      label: 'Todos',           bg: 'linear-gradient(135deg, #6366F1, #4C1D95)' },
+          { value: 'expense',  label: 'Gastos',          bg: 'linear-gradient(135deg, #EF4444, #b91c1c)' },
+          { value: 'income',   label: 'Ingresos',        bg: 'linear-gradient(135deg, #22C55E, #16a34a)' },
+          { value: 'transfer', label: 'Transferencias',  bg: 'linear-gradient(135deg, #F59E0B, #b45309)' },
+        ].map(({ value, label, bg }) => {
+          const active = filterType === value
+          return (
+            <button
+              key={value}
+              onClick={() => setFilterType(value)}
+              className={CHIP(active)}
+              style={active ? { background: bg } : { background: '#1E293B' }}
+            >
+              {label}
+            </button>
+          )
+        })}
       </div>
 
-      {/* Transaction rows */}
-      <div className="divide-y divide-border">
+      {/* Filtro mes + cuenta */}
+      <div className="flex gap-1.5 flex-wrap">
+        {/* Mes actual / all */}
+        {[{ value: currentYearMonth(), label: 'Este mes' }, { value: 'all', label: 'Todos' }, ...availableMonths
+          .filter((m) => m !== currentYearMonth())
+          .slice(0, 5)
+          .map((ym) => {
+            const [year, month] = ym.split('-')
+            return { value: ym, label: `${MONTHS[parseInt(month, 10) - 1].substring(0, 3)} ${year}` }
+          }),
+        ].map(({ value, label }) => {
+          const active = filterMonth === value
+          return (
+            <button
+              key={value}
+              onClick={() => setFilterMonth(value)}
+              className={CHIP(active)}
+              style={active
+                ? { background: 'linear-gradient(135deg, #334155, #1E293B)', color: 'white' }
+                : { background: '#1E293B' }}
+            >
+              {label}
+            </button>
+          )
+        })}
+
+        {activeAccounts.length > 1 && (
+          <>
+            <span className="self-center text-white/20 text-xs">|</span>
+            <button
+              onClick={() => setFilterAccount('all')}
+              className={CHIP(filterAccount === 'all')}
+              style={filterAccount === 'all'
+                ? { background: 'linear-gradient(135deg, #334155, #1E293B)', color: 'white' }
+                : { background: '#1E293B' }}
+            >
+              Todas
+            </button>
+            {activeAccounts.map((a) => {
+              const active = filterAccount === a.id
+              return (
+                <button
+                  key={a.id}
+                  onClick={() => setFilterAccount(a.id)}
+                  className={CHIP(active)}
+                  style={active
+                    ? { background: a.color, border: 'none' }
+                    : { background: '#1E293B' }}
+                >
+                  {a.name}
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+
+      {/* Lista */}
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)' }}
+      >
         {filtered.length === 0 ? (
-          <p className="text-center text-muted-foreground py-12 text-sm">
-            Sin transacciones
-          </p>
+          <div className="flex flex-col items-center justify-center py-14 gap-2">
+            <span className="text-3xl">📭</span>
+            <p className="text-sm text-muted-foreground">Sin movimientos para este filtro</p>
+          </div>
         ) : (
-          filtered.map((tx) => (
-            <TransactionRow
+          filtered.map((tx, i) => (
+            <div
               key={tx.id}
-              tx={tx}
-              account={accounts.find((a) => a.id === tx.accountId)}
-              category={categories.find((c) => c.id === tx.categoryId)}
-              onEdit={onEdit}
-              onDelete={removeTransaction}
-            />
+              style={{ borderTop: i > 0 ? '1px solid rgba(255,255,255,0.04)' : undefined }}
+            >
+              <TransactionRow
+                tx={tx}
+                account={accounts.find((a) => a.id === tx.accountId)}
+                category={categories.find((c) => c.id === tx.categoryId)}
+                onEdit={onEdit}
+                onDelete={removeTransaction}
+              />
+            </div>
           ))
         )}
       </div>

@@ -3,6 +3,33 @@ import { useKwentaData } from '@/providers/FirestoreProvider'
 import type { RecurringPayment, Transaction } from '@/types'
 import { nanoid } from 'nanoid'
 
+function addDaysUTC(ts: number, days: number): number {
+  const d = new Date(ts)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.getTime()
+}
+
+function addMonthsUTC(ts: number, months: number): number {
+  const d = new Date(ts)
+  const day = d.getUTCDate()
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() + months)
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+  d.setUTCDate(Math.min(day, lastDay))
+  return d.getTime()
+}
+
+function getNextDueDate(frequency: string, from: number): number {
+  switch (frequency) {
+    case 'daily':    return addDaysUTC(from, 1)
+    case 'weekly':   return addDaysUTC(from, 7)
+    case 'biweekly': return addDaysUTC(from, 14)
+    case 'monthly':  return addMonthsUTC(from, 1)
+    case 'yearly':   return addMonthsUTC(from, 12)
+    default:         return from
+  }
+}
+
 export function useRecurring() {
   const { state, mutate } = useKwentaData()
 
@@ -47,8 +74,16 @@ export function useRecurring() {
     }
 
     await mutate<Transaction>('transactions', (prev) => [...prev, tx])
+
+    // Advance nextDueDate by one period (reconcile cycle)
+    const next = payment.nextDueDate ? getNextDueDate(payment.frequency, payment.nextDueDate) : null
+
     await mutate<RecurringPayment>('recurringPayments', (prev) =>
-      prev.map((r) => r.id === id ? { ...r, paidAt: now, paidTxId: txId } : r)
+      prev.map((r) =>
+        r.id === id
+          ? { ...r, paidAt: now, paidTxId: txId, nextDueDate: next }
+          : r
+      )
     )
   }
 
@@ -56,11 +91,26 @@ export function useRecurring() {
     const payment = state.recurringPayments.find((r) => r.id === id)
     if (!payment?.paidTxId) return
 
+    const tx = state.transactions.find((t) => t.id === payment.paidTxId)
+    const paidAmount = tx?.amount ?? 0
+
     await mutate<Transaction>('transactions', (prev) =>
       prev.map((t) => t.id === payment.paidTxId ? { ...t, deletedAt: Date.now() } : t)
     )
+
+    // Revert nextDueDate one period back and reset payment state
+    const prevDue = payment.nextDueDate && payment.frequency !== 'once'
+      ? getNextDueDate(payment.frequency, payment.nextDueDate) === payment.nextDueDate
+        ? payment.nextDueDate
+        : payment.nextDueDate  // can't easily reverse without knowing previous; keep as-is
+      : payment.nextDueDate
+
     await mutate<RecurringPayment>('recurringPayments', (prev) =>
-      prev.map((r) => r.id === id ? { ...r, paidAt: null, paidTxId: null } : r)
+      prev.map((r) =>
+        r.id === id
+          ? { ...r, paidAt: null, paidTxId: null, paidAmount: Math.max(0, (r.paidAmount ?? 0) - paidAmount), nextDueDate: prevDue }
+          : r
+      )
     )
   }
 

@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react'
-import { fsSubscribe, fsSet, type BackupEntity } from '@/lib/firestore'
+import { fsSubscribe, fsSet, fsSetLastModified, type BackupEntity } from '@/lib/firestore'
 import type {
   Account, Category, Transaction, RecurringPayment,
   SavingGoal, GoalContribution, LoanContact, Loan, LoanPayment,
@@ -72,6 +72,8 @@ export function FirestoreProvider({ uid, children }: { uid: string; children: Re
     dispatch({ type: 'SET', entity, data: updated as unknown[] })
     try {
       await fsSet(uid, entity, updated)
+      // Señaliza al móvil que hay datos nuevos en la nube.
+      fsSetLastModified(uid).catch(() => {})
     } catch (err) {
       // Rollback
       dispatch({ type: 'SET', entity, data: current as unknown[] })

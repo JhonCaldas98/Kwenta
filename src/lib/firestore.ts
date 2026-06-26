@@ -32,6 +32,13 @@ export async function fsSet<T>(uid: string, entity: BackupEntity, data: T[]): Pr
   await setDoc(ref, { data: JSON.stringify(data) })
 }
 
+// Escribe el timestamp de última modificación — permite que el móvil detecte
+// que web modificó datos sin esperar el backup completo.
+export async function fsSetLastModified(uid: string): Promise<void> {
+  const ref = doc(db, 'users', uid, 'backup', '_sync')
+  await setDoc(ref, { t: Date.now() })
+}
+
 // Suscribe a cambios en tiempo real de una entidad backup
 export function fsSubscribe<T>(
   uid: string,

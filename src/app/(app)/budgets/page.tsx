@@ -1,279 +1,215 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { Target, Plus } from 'lucide-react'
 import { useCategories } from '@/hooks/useCategories'
 import { useTransactions } from '@/hooks/useTransactions'
 import { useAccounts } from '@/hooks/useAccounts'
 import { formatCurrency } from '@/lib/format'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
+import { getCategoryEmoji } from '@/lib/categoryIcon'
 
+const FIELD_LABEL = 'block mb-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground'
+
+// ── BudgetRow ──────────────────────────────────────────────────────────────────
 interface BudgetRowProps {
-  cat: Category
-  spent: number
-  pct: number
+  cat:      Category
+  spent:    number
+  pct:      number
   currency: string
-  onSave: (cat: Category, value: number) => Promise<void>
+  onSave:   (cat: Category, value: number) => Promise<void>
 }
 
 function BudgetRow({ cat, spent, pct, currency, onSave }: BudgetRowProps) {
-  const [editing, setEditing] = useState(false)
+  const [editing,    setEditing]    = useState(false)
   const [inputValue, setInputValue] = useState(String(cat.budgetMonthly ?? ''))
-  const [saving, setSaving] = useState(false)
+  const [saving,     setSaving]     = useState(false)
+
+  const remaining = (cat.budgetMonthly ?? 0) - spent
+  const isOver    = pct >= 100
+  const isWarn    = !isOver && pct >= 80
+
+  const barColor = isOver ? '#EF4444' : isWarn ? '#F59E0B' : '#6366F1'
+  const bgColor  = isOver ? 'rgba(239,68,68,0.08)' : 'transparent'
 
   async function handleSave() {
     const parsed = parseFloat(inputValue.replace(/[^0-9.]/g, ''))
-    if (isNaN(parsed) || parsed <= 0) {
-      toast.error('Ingresa un monto válido mayor a cero.')
-      return
-    }
+    if (isNaN(parsed) || parsed <= 0) { toast.error('Ingresa un monto válido mayor a cero.'); return }
     setSaving(true)
-    try {
-      await onSave(cat, parsed)
-      setEditing(false)
-    } finally {
-      setSaving(false)
-    }
+    try { await onSave(cat, parsed); setEditing(false) }
+    finally { setSaving(false) }
   }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') handleSave()
-    if (e.key === 'Escape') setEditing(false)
-  }
-
-  const remaining = (cat.budgetMonthly ?? 0) - spent
-  const isOver = pct >= 100
 
   return (
-    <Card>
-      <CardContent className="pt-4 space-y-2">
-        {/* Header row */}
-        <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 font-medium">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: cat.color ?? '#6b7280' }}
+    <div
+      className="px-4 sm:px-5 py-4 space-y-2.5 transition-all"
+      style={{ background: bgColor }}
+    >
+      {/* Top row */}
+      <div className="flex items-center gap-3">
+        <div
+          className="w-2.5 h-2.5 rounded-full shrink-0"
+          style={{ backgroundColor: cat.color ?? '#6366F1' }}
+        />
+        <span className="flex-1 text-sm font-semibold text-foreground truncate">
+          {getCategoryEmoji(cat.icon) ? <span className="mr-1">{getCategoryEmoji(cat.icon)}</span> : null}{cat.name}
+        </span>
+
+        {editing ? (
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              min={1}
+              className="w-28 h-7 text-right text-xs bg-black/20 border-white/10"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setEditing(false) }}
+              autoFocus
             />
-            {cat.icon ? <span>{cat.icon}</span> : null}
-            {cat.name}
-          </span>
-
-          {editing ? (
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                min={1}
-                className="w-32 h-7 text-right text-sm"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                autoFocus
-              />
-              <Button size="sm" className="h-7 px-2 text-xs" onClick={handleSave} disabled={saving}>
-                {saving ? '...' : 'Guardar'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={() => setEditing(false)}
-              >
-                Cancelar
-              </Button>
-            </div>
-          ) : (
             <button
-              className={cn(
-                'text-xs underline-offset-2 hover:underline cursor-pointer',
-                isOver ? 'text-red-400' : 'text-muted-foreground',
-              )}
-              onClick={() => {
-                setInputValue(String(cat.budgetMonthly ?? ''))
-                setEditing(true)
-              }}
-              title="Editar presupuesto"
+              onClick={handleSave}
+              disabled={saving}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold text-white"
+              style={{ background: 'linear-gradient(135deg, #6366F1, #4C1D95)' }}
             >
-              {formatCurrency(spent, currency)} / {formatCurrency(cat.budgetMonthly ?? 0, currency)}
+              {saving ? '...' : 'OK'}
             </button>
-          )}
-        </div>
+            <button
+              onClick={() => setEditing(false)}
+              className="px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => { setInputValue(String(cat.budgetMonthly ?? '')); setEditing(true) }}
+            className="text-xs font-semibold transition-colors hover:text-foreground"
+            style={{ color: isOver ? '#EF4444' : '#64748B' }}
+          >
+            {formatCurrency(spent, currency)} / {formatCurrency(cat.budgetMonthly ?? 0, currency)}
+          </button>
+        )}
+      </div>
 
-        {/* Progress bar */}
-        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-300',
-              isOver
-                ? 'bg-red-500'
-                : pct >= 80
-                  ? 'bg-yellow-500'
-                  : 'bg-primary',
-            )}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
+      {/* Bar */}
+      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,0.3)' }}>
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${Math.min(pct, 100)}%`, background: barColor }}
+        />
+      </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className={cn(isOver ? 'text-red-400 font-medium' : '')}>
-            {isOver
-              ? `Excedido ${formatCurrency(Math.abs(remaining), currency)}`
-              : `Disponible ${formatCurrency(remaining, currency)}`}
-          </span>
-          <span>{Math.round(pct)}% usado</span>
-        </div>
-      </CardContent>
-    </Card>
+      {/* Footer */}
+      <div className="flex items-center justify-between text-[11px]">
+        <span style={{ color: isOver ? '#EF4444' : '#64748B' }}>
+          {isOver
+            ? `Excedido en ${formatCurrency(Math.abs(remaining), currency)}`
+            : `Disponible ${formatCurrency(remaining, currency)}`}
+        </span>
+        <span className="font-bold" style={{ color: barColor }}>{Math.round(pct)}% usado</span>
+      </div>
+    </div>
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
+// ── SetBudgetRow ───────────────────────────────────────────────────────────────
 interface SetBudgetRowProps {
-  cat: Category
+  cat:    Category
   onSave: (value: number) => Promise<void>
 }
 
 function SetBudgetRow({ cat, onSave }: SetBudgetRowProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen,     setIsOpen]     = useState(false)
   const [inputValue, setInputValue] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [saving,     setSaving]     = useState(false)
 
   async function handleSave() {
     const parsed = parseFloat(inputValue.replace(/[^0-9.]/g, ''))
-    if (isNaN(parsed) || parsed <= 0) {
-      toast.error('Ingresa un monto válido mayor a cero.')
-      return
-    }
+    if (isNaN(parsed) || parsed <= 0) { toast.error('Ingresa un monto válido mayor a cero.'); return }
     setSaving(true)
-    try {
-      await onSave(parsed)
-      setIsOpen(false)
-      setInputValue('')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  function handleClose() {
-    setIsOpen(false)
-    setInputValue('')
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') handleSave()
-    if (e.key === 'Escape') handleClose()
+    try { await onSave(parsed); setIsOpen(false); setInputValue('') }
+    finally { setSaving(false) }
   }
 
   return (
-    <Card size="sm">
-      <CardContent className="py-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-sm font-medium">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: cat.color ?? '#6b7280' }}
-            />
-            {cat.icon ? <span>{cat.icon}</span> : null}
-            {cat.name}
-          </span>
+    <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color ?? '#6366F1' }} />
+        <span className="text-sm font-semibold text-foreground truncate">
+          {getCategoryEmoji(cat.icon) ? <span className="mr-1">{getCategoryEmoji(cat.icon)}</span> : null}{cat.name}
+        </span>
+      </div>
 
-          {isOpen ? (
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                min={1}
-                placeholder="Monto"
-                className="w-28 h-7 text-right text-sm"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                autoFocus
-              />
-              <Button
-                size="sm"
-                className="h-7 px-2 text-xs"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                {saving ? '...' : 'Guardar'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={handleClose}
-              >
-                Cancelar
-              </Button>
-            </div>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 px-3 text-xs"
-              onClick={() => setIsOpen(true)}
-            >
-              + Establecer presupuesto
-            </Button>
-          )}
+      {isOpen ? (
+        <div className="flex items-center gap-2 shrink-0">
+          <Input
+            type="number"
+            min={1}
+            placeholder="Monto"
+            className="w-28 h-7 text-right text-xs bg-black/20 border-white/10"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') { setIsOpen(false); setInputValue('') } }}
+            autoFocus
+          />
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="px-2.5 py-1 rounded-lg text-xs font-bold text-white"
+            style={{ background: 'linear-gradient(135deg, #6366F1, #4C1D95)' }}
+          >
+            {saving ? '...' : 'OK'}
+          </button>
+          <button
+            onClick={() => { setIsOpen(false); setInputValue('') }}
+            className="px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+          >
+            Cancelar
+          </button>
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="flex items-center gap-1 shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-primary transition-all hover:bg-primary/10"
+          style={{ border: '1px solid rgba(99,102,241,0.3)' }}
+        >
+          <Plus className="h-3 w-3" /> Establecer
+        </button>
+      )}
+    </div>
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
+// ── Page ───────────────────────────────────────────────────────────────────────
 export default function BudgetsPage() {
   const { categories, loading: loadingCats, updateCategory } = useCategories()
-  const { transactions, loading: loadingTx } = useTransactions()
-  const { accounts } = useAccounts()
+  const { transactions, loading: loadingTx }                 = useTransactions()
+  const { accounts }                                         = useAccounts()
 
-  // Derive display currency from first active account; fall back to 'COP'
   const currency = accounts.find((a) => !a.deletedAt)?.currency ?? 'COP'
+  const loading  = loadingCats || loadingTx
 
-  const loading = loadingCats || loadingTx
-
-  // Categories without a budget (expense only) for the "set budget" section
-  const expenseCategories = useMemo(
-    () => categories.filter((c) => c.type === 'expense'),
-    [categories],
-  )
+  const expenseCategories = useMemo(() => categories.filter((c) => c.type === 'expense'), [categories])
 
   const { budgets, noBudgetCats } = useMemo(() => {
-    const now = new Date()
+    const now          = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-
-    const withBudget = expenseCategories.filter((c) => c.budgetMonthly && c.budgetMonthly > 0)
-    const withoutBudget = expenseCategories.filter(
-      (c) => !c.budgetMonthly || c.budgetMonthly <= 0,
-    )
+    const withBudget   = expenseCategories.filter((c) => c.budgetMonthly && c.budgetMonthly > 0)
+    const withoutBudget = expenseCategories.filter((c) => !c.budgetMonthly || c.budgetMonthly <= 0)
 
     const mapped = withBudget.map((cat) => {
       const spent = transactions
-        .filter(
-          (t) =>
-            t.categoryId === cat.id &&
-            t.type === 'expense' &&
-            t.date >= startOfMonth,
-        )
+        .filter((t) => t.categoryId === cat.id && t.type === 'expense' && t.date >= startOfMonth)
         .reduce((s, t) => s + t.amount, 0)
-
-      const pct = cat.budgetMonthly
-        ? Math.min((spent / cat.budgetMonthly) * 100, 100)
-        : 0
-
+      const pct = cat.budgetMonthly ? Math.min((spent / cat.budgetMonthly) * 100, 100) : 0
       return { cat, spent, pct }
     })
 
     return { budgets: mapped, noBudgetCats: withoutBudget }
   }, [expenseCategories, transactions])
 
-  // ── Inline-editing handler ──────────────────────────────────────────────────
   async function handleSaveBudget(cat: Category, value: number) {
     try {
       await updateCategory({ ...cat, budgetMonthly: value })
@@ -283,60 +219,117 @@ export default function BudgetsPage() {
     }
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="p-6">
-        <p className="text-muted-foreground text-sm">Cargando presupuestos...</p>
+      <div className="w-full max-w-3xl mx-auto px-4 py-5 sm:px-6 sm:py-6">
+        <div className="flex justify-center py-12">
+          <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        </div>
       </div>
     )
   }
 
-  return (
-    <div className="p-6 space-y-6 max-w-2xl">
-      <h1 className="text-2xl font-bold">Presupuestos</h1>
+  // Totals
+  const totalBudget = budgets.reduce((s, { cat }) => s + (cat.budgetMonthly ?? 0), 0)
+  const totalSpent  = budgets.reduce((s, { spent }) => s + spent, 0)
+  const overallPct  = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0
 
-      {/* ── Active budgets ─────────────────────────────────────────────── */}
+  return (
+    <div className="w-full max-w-3xl mx-auto px-4 py-5 sm:px-6 sm:py-6 space-y-5">
+      {/* Header */}
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Control</p>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-0.5">Presupuestos</h1>
+      </div>
+
+      {/* Resumen global */}
+      {budgets.length > 0 && (
+        <div
+          className="rounded-2xl p-4 sm:p-5 space-y-3"
+          style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)' }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Resumen del mes</p>
+              <p className="text-xl font-black text-foreground mt-1">
+                {formatCurrency(totalSpent, currency)}
+                <span className="text-sm font-normal text-muted-foreground ml-2">
+                  de {formatCurrency(totalBudget, currency)}
+                </span>
+              </p>
+            </div>
+            <div
+              className="flex h-12 w-12 items-center justify-center rounded-xl text-sm font-black"
+              style={{
+                background: overallPct >= 100 ? 'rgba(239,68,68,0.15)' : overallPct >= 80 ? 'rgba(245,158,11,0.15)' : 'rgba(99,102,241,0.15)',
+                color: overallPct >= 100 ? '#EF4444' : overallPct >= 80 ? '#F59E0B' : '#818CF8',
+              }}
+            >
+              {overallPct}%
+            </div>
+          </div>
+          <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,0.3)' }}>
+            <div
+              className="h-full rounded-full transition-all duration-700"
+              style={{
+                width: `${Math.min(overallPct, 100)}%`,
+                background: overallPct >= 100 ? '#EF4444' : overallPct >= 80 ? '#F59E0B' : 'linear-gradient(90deg, #6366F1, #818CF8)',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Presupuestos activos */}
       {budgets.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">No hay presupuestos configurados.</p>
-          {noBudgetCats.length > 0 && (
-            <p className="text-muted-foreground text-xs">
-              Configura un presupuesto mensual para alguna de tus categorías de gasto:
-            </p>
-          )}
+        <div
+          className="flex flex-col items-center justify-center py-12 rounded-2xl gap-3"
+          style={{ background: '#1E293B', border: '1px dashed rgba(255,255,255,0.08)' }}
+        >
+          <Target className="h-10 w-10 text-white/10" />
+          <p className="text-sm text-muted-foreground text-center">
+            No hay presupuestos configurados.<br />Establece uno desde las categorías de abajo.
+          </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {budgets.map(({ cat, spent, pct }) => (
-            <BudgetRow
-              key={cat.id}
-              cat={cat}
-              spent={spent}
-              pct={pct}
-              currency={currency}
-              onSave={handleSaveBudget}
-            />
+        <div
+          className="rounded-2xl overflow-hidden"
+          style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)' }}
+        >
+          {budgets.map(({ cat, spent, pct }, i) => (
+            <div key={cat.id} style={{ borderTop: i > 0 ? '1px solid rgba(255,255,255,0.04)' : undefined }}>
+              <BudgetRow
+                cat={cat}
+                spent={spent}
+                pct={pct}
+                currency={currency}
+                onSave={handleSaveBudget}
+              />
+            </div>
           ))}
         </div>
       )}
 
-      {/* ── Categories without a budget ────────────────────────────────── */}
+      {/* Sin presupuesto */}
       {noBudgetCats.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
             Sin presupuesto
-          </h2>
-          <div className="space-y-2">
-            {noBudgetCats.map((cat) => (
-              <SetBudgetRow
-                key={cat.id}
-                cat={cat}
-                onSave={(value) => handleSaveBudget(cat, value)}
-              />
+          </p>
+          <div
+            className="rounded-2xl overflow-hidden"
+            style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)' }}
+          >
+            {noBudgetCats.map((cat, i) => (
+              <div key={cat.id} style={{ borderTop: i > 0 ? '1px solid rgba(255,255,255,0.04)' : undefined }}>
+                <SetBudgetRow
+                  cat={cat}
+                  onSave={(value) => handleSaveBudget(cat, value)}
+                />
+              </div>
             ))}
           </div>
-        </section>
+        </div>
       )}
     </div>
   )

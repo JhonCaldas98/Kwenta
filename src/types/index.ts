@@ -113,7 +113,7 @@ export interface Loan {
   exchangeRate: number
   startDate: number
   dueDate: number | null
-  status: 'active' | 'closed'
+  status: 'active' | 'closed' | 'paid' | 'cancelled'
   note: string | null
   notifyEnabled: number
   notifyDaysBefore: number | null

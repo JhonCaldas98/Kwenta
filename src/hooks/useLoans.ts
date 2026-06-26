@@ -19,6 +19,16 @@ export function useLoans() {
     await mutate<LoanPayment>('loanPayments', (prev) => [...prev, payment])
   }
 
+  async function updatePayment(updated: LoanPayment) {
+    await mutate<LoanPayment>('loanPayments', (prev) =>
+      prev.map((p) => (p.id === updated.id ? updated : p))
+    )
+  }
+
+  async function removePayment(id: string) {
+    await mutate<LoanPayment>('loanPayments', (prev) => prev.filter((p) => p.id !== id))
+  }
+
   async function addContact(contact: LoanContact) {
     await mutate<LoanContact>('loanContacts', (prev) => [...prev, contact])
   }
@@ -38,6 +48,8 @@ export function useLoans() {
     addLoan,
     updateLoan,
     addPayment,
+    updatePayment,
+    removePayment,
     addContact,
     updateContact,
   }

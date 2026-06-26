@@ -1,16 +1,31 @@
-// This route is intercepted by middleware.ts (authMiddleware with loginPath: '/api/login').
-// The middleware reads the Firebase idToken from the Authorization header,
-// exchanges it for a signed session cookie, and returns { success: true }.
-//
-// The client (login/page.tsx) must POST to this path with:
-//   Authorization: Bearer <firebase-idToken>
-//
-// This file exists as a Next.js route registration but will not be reached
-// during normal operation because the middleware responds first.
+import { NextRequest } from 'next/server'
+import { setAuthCookies } from 'next-firebase-auth-edge/next/cookies'
 
-export async function POST() {
-  return new Response(
-    JSON.stringify({ error: 'Handled by middleware' }),
-    { status: 500, headers: { 'content-type': 'application/json' } }
-  )
+const authOptions = {
+  apiKey: process.env.FIREBASE_API_KEY!,
+  cookieName: 'kwenta-session',
+  cookieSerializeOptions: {
+    path: '/',
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    maxAge: 60 * 60 * 24 * 7,
+  },
+  cookieSignatureKeys: [process.env.COOKIE_SECRET!],
+  serviceAccount: process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY
+    ? {
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      }
+    : undefined,
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    return await setAuthCookies(request.headers, authOptions)
+  } catch (err) {
+    console.error('[api/login] Error:', err)
+    return Response.json({ error: String(err) }, { status: 500 })
+  }
 }

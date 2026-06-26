@@ -1,10 +1,32 @@
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { AccountForm } from '@/components/accounts/AccountForm'
 
 export default function NewAccountPage() {
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">Nueva cuenta</h1>
-      <AccountForm />
+    <div className="w-full max-w-2xl mx-auto px-4 py-5 sm:px-6 sm:py-6 space-y-5">
+      <div className="flex items-center gap-3">
+        <Link
+          href="/accounts"
+          className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-white/[0.06]"
+          style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+        >
+          <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+        </Link>
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Cuentas</p>
+          <h1 className="text-lg font-bold tracking-tight text-foreground mt-0.5">Nueva cuenta</h1>
+        </div>
+      </div>
+
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.06)' }}
+      >
+        <div className="px-4 sm:px-6 py-5 sm:py-6">
+          <AccountForm />
+        </div>
+      </div>
     </div>
   )
 }
